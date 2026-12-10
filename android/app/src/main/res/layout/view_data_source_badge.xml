@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/data_source_badge"
+    style="@style/TextAppearance.SmartHealth.Metadata"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_data_source_badge"
+    android:paddingStart="@dimen/space_8"
+    android:paddingTop="@dimen/space_4"
+    android:paddingEnd="@dimen/space_8"
+    android:paddingBottom="@dimen/space_4"
+    android:textColor="@color/brand_primary" />

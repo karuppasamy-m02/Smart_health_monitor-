@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart Health Monitor Pro</string>
+    <string name="cloud_connection_title">Cloud connection</string>
+    <string name="cloud_not_configured">Not configured</string>
+    <string name="cloud_not_configured_detail">No live health readings are available until a cloud source is configured.</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_live_data">Live Data</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="demo_data_badge">DEMO DATA</string>
+    <string name="demo_mode_label">Demo mode</string>
+    <string name="no_records_title">No records found</string>
+    <string name="no_records_detail">Enable Demo Mode or connect a cloud source to view readings.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="analytics_metrics">
+        <item>Heart Rate</item>
+        <item>Pulse Rate</item>
+        <item>Blood Oxygen</item>
+        <item>Systolic BP</item>
+        <item>Diastolic BP</item>
+        <item>Temperature</item>
+    </string-array>
+    <string-array name="analytics_ranges">
+        <item>Today</item>
+        <item>7 days</item>
+        <item>30 days</item>
+    </string-array>
+</resources>

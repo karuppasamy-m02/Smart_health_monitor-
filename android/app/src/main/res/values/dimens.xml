@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_20">20dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+    <dimen name="radius_control">8dp</dimen>
+    <dimen name="radius_button">12dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_featured">20dp</dimen>
+    <dimen name="radius_panel">24dp</dimen>
+    <dimen name="radius_pill">100dp</dimen>
+    <dimen name="control_height">48dp</dimen>
+    <dimen name="border_width">1dp</dimen>
+    <dimen name="elevation_card">1dp</dimen>
+    <dimen name="icon_small">16dp</dimen>
+    <dimen name="icon_medium">24dp</dimen>
+    <dimen name="icon_large">40dp</dimen>
+</resources>
