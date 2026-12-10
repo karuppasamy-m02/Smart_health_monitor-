@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Modern bottom navigation bar for the 4 primary screens.
+/// Modern bottom navigation bar for mobile screens.
 class AppBottomNavigation extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -35,48 +35,28 @@ class AppBottomNavigation extends StatelessWidget {
           alpha: isDark ? 0.18 : 0.12,
         ),
         destinations: [
+          const NavigationDestination(
+            icon: Icon(LucideIcons.layoutDashboard, size: 20),
+            label: 'Dashboard',
+          ),
+          const NavigationDestination(
+            icon: Icon(LucideIcons.activity, size: 20),
+            label: 'Analytics',
+          ),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: alertCount > 0,
               label: Text('$alertCount'),
-              child: const Icon(LucideIcons.layoutDashboard, size: 22),
+              child: const Icon(LucideIcons.bellRing, size: 20),
             ),
-            selectedIcon: Badge(
-              isLabelVisible: alertCount > 0,
-              label: Text('$alertCount'),
-              child: Icon(
-                LucideIcons.layoutDashboard,
-                size: 22,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-            label: 'Dashboard',
+            label: 'Alerts',
           ),
-          NavigationDestination(
-            icon: const Icon(LucideIcons.activity, size: 22),
-            selectedIcon: Icon(
-              LucideIcons.activity,
-              size: 22,
-              color: theme.colorScheme.primary,
-            ),
-            label: 'Analytics',
-          ),
-          NavigationDestination(
-            icon: const Icon(LucideIcons.history, size: 22),
-            selectedIcon: Icon(
-              LucideIcons.history,
-              size: 22,
-              color: theme.colorScheme.primary,
-            ),
+          const NavigationDestination(
+            icon: Icon(LucideIcons.history, size: 20),
             label: 'History',
           ),
-          NavigationDestination(
-            icon: const Icon(LucideIcons.settings, size: 22),
-            selectedIcon: Icon(
-              LucideIcons.settings,
-              size: 22,
-              color: theme.colorScheme.primary,
-            ),
+          const NavigationDestination(
+            icon: Icon(LucideIcons.settings, size: 20),
             label: 'Settings',
           ),
         ],

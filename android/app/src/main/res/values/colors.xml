@@ -2,8 +2,8 @@
 <resources>
     <color name="brand_background">#F5F7FB</color>
     <color name="brand_surface">#FFFFFF</color>
-    <color name="brand_card">#EEF2F7</color>
-    <color name="brand_elevated">#FFFFFF</color>
+    <color name="brand_card">#FFFFFF</color>
+    <color name="brand_elevated">#EEF2F7</color>
     <color name="brand_primary">#0284C7</color>
     <color name="brand_heart">#E85D75</color>
     <color name="brand_oxygen">#059669</color>

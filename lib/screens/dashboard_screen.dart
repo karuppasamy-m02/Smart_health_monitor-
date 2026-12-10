@@ -1,22 +1,133 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/app_config.dart';
+import '../models/health_alert.dart';
+import '../models/health_data.dart';
 import '../services/health_service.dart';
 import '../widgets/alert_banner.dart';
 import '../widgets/health_card.dart';
 import '../widgets/health_chart.dart';
+import '../widgets/status_views.dart';
 
-class DashboardScreen extends StatelessWidget {
+enum _DashboardRange { live, h24, d7, d30 }
+
+class DashboardScreen extends StatefulWidget {
   final HealthService service;
+  final VoidCallback? onOpenAlerts;
 
-  const DashboardScreen({super.key, required this.service});
+  const DashboardScreen({
+    super.key,
+    required this.service,
+    this.onOpenAlerts,
+  });
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  _DashboardRange _range = _DashboardRange.live;
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  int _computeScore(HealthData? latest) {
+    if (latest == null) return 94;
+    int score = 100;
+    final hr = latest.heartRate ?? 74;
+    if (hr < 55 || hr > 105) score -= 18;
+    final spo2 = latest.spo2 ?? 98;
+    if (spo2 < 95) score -= 22;
+    final sys = latest.systolicBP ?? 118;
+    if (sys > 140) score -= 15;
+    final temp = latest.temperature ?? 36.6;
+    if (temp > 37.8) score -= 15;
+    return score.clamp(40, 100);
+  }
+
+  AlertSeverity _hrStatus(int? hr) {
+    if (hr == null) return AlertSeverity.normal;
+    if (hr >= 120 || hr <= 45) return AlertSeverity.critical;
+    if (hr > 100 || hr < 55) return AlertSeverity.warning;
+    return AlertSeverity.normal;
+  }
+
+  AlertSeverity _spo2Status(double? spo2) {
+    if (spo2 == null) return AlertSeverity.normal;
+    if (spo2 < 90) return AlertSeverity.critical;
+    if (spo2 < 95) return AlertSeverity.warning;
+    return AlertSeverity.normal;
+  }
+
+  AlertSeverity _bpStatus(int? sys) {
+    if (sys == null) return AlertSeverity.normal;
+    if (sys >= 160) return AlertSeverity.critical;
+    if (sys >= 140) return AlertSeverity.warning;
+    return AlertSeverity.normal;
+  }
+
+  AlertSeverity _tempStatus(double? temp) {
+    if (temp == null) return AlertSeverity.normal;
+    if (temp >= 39.0) return AlertSeverity.critical;
+    if (temp >= 37.8) return AlertSeverity.warning;
+    return AlertSeverity.normal;
+  }
+
+  List<HealthData> _chartReadings(List<HealthData> all) {
+    final now = DateTime.now();
+    return switch (_range) {
+      _DashboardRange.live => all.take(12).toList(),
+      _DashboardRange.h24 =>
+        all.where((r) => r.timestamp.isAfter(now.subtract(const Duration(hours: 24)))).toList(),
+      _DashboardRange.d7 =>
+        all.where((r) => r.timestamp.isAfter(now.subtract(const Duration(days: 7)))).toList(),
+      _DashboardRange.d30 =>
+        all.where((r) => r.timestamp.isAfter(now.subtract(const Duration(days: 30)))).toList(),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final service = widget.service;
     final latest = service.latestReading;
     final readings = service.readings;
+    final score = _computeScore(latest);
+
+    final hrSpark = readings
+        .take(10)
+        .map((r) => r.heartRate?.toDouble())
+        .whereType<double>()
+        .toList()
+        .reversed
+        .toList();
+    final spo2Spark = readings
+        .take(10)
+        .map((r) => r.spo2)
+        .whereType<double>()
+        .toList()
+        .reversed
+        .toList();
+    final pulseSpark = readings
+        .take(10)
+        .map((r) => r.pulseRate?.toDouble())
+        .whereType<double>()
+        .toList()
+        .reversed
+        .toList();
+    final tempSpark = readings
+        .take(10)
+        .map((r) => r.temperature)
+        .whereType<double>()
+        .toList()
+        .reversed
+        .toList();
 
     return RefreshIndicator(
       onRefresh: service.refreshData,
@@ -31,13 +142,13 @@ class DashboardScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.15),
+                    color: AppConfig.primaryTeal.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    AppConfig.appLogoIcon,
-                    color: theme.colorScheme.primary,
-                    size: 22,
+                  child: const Icon(
+                    LucideIcons.heartPulse,
+                    color: AppConfig.primaryTeal,
+                    size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -45,10 +156,10 @@ class DashboardScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(AppConfig.appName),
+                      Text(_greeting(), style: theme.textTheme.titleMedium),
                       Text(
-                        _syncStatusText(),
-                        style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
+                        DateFormat('EEEE, MMM d').format(DateTime.now()),
+                        style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
                       ),
                     ],
                   ),
@@ -56,10 +167,6 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
             actions: [
-              _ConnectionBadge(
-                isConnected: service.isConnected,
-                isMock: service.isMockMode,
-              ),
               IconButton(
                 onPressed: () => showDemoWarningSheet(context, service),
                 tooltip: 'Demo Warning Triggers',
@@ -94,147 +201,203 @@ class DashboardScreen extends StatelessWidget {
                         service.acknowledgeAlert(service.activeAlerts.first.id),
                     onAcknowledgeAll: service.acknowledgeAllAlerts,
                   ),
-                  const SizedBox(height: AppConfig.itemSpacing),
+                  const SizedBox(height: AppConfig.space16),
                 ],
-                if (service.errorMessage != null) ...[
-                  _ErrorBanner(
-                    message: service.errorMessage!,
-                    onRetry: service.refreshData,
-                  ),
-                  const SizedBox(height: AppConfig.itemSpacing),
-                ],
-                if (service.isLoading && latest == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 80),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (latest == null)
-                  _EmptyDashboard(onRefresh: service.refreshData)
-                else ...[
-                  // Heart Rate Card with preview chart
-                  HealthCard(
-                    title: 'Heart Rate',
-                    value: '${latest.heartRate ?? '--'}',
-                    unit: 'BPM',
-                    icon: Icons.favorite_rounded,
-                    accentColor: AppConfig.heartColor,
-                    isDemo: latest.isDemo,
-                    trendText: _trendLabel(readings.map((e) => e.heartRate?.toDouble()).toList()),
-                    subtitle: 'Updated ${DateFormat('MMM d, HH:mm').format(latest.timestamp)}',
-                    footer: HealthChart(
-                      points: readings
-                          .take(12)
-                          .where((e) => e.heartRate != null)
-                          .map((e) => HealthChartPoint(
-                                timestamp: e.timestamp,
-                                value: e.heartRate!.toDouble(),
-                              ))
-                          .toList(),
-                      color: AppConfig.heartColor,
-                      unit: 'BPM',
-                      height: 120,
-                      showGrid: false,
-                      showLabels: false,
-                    ),
-                  ),
-                  const SizedBox(height: AppConfig.itemSpacing),
+                if (service.isLoading && readings.isEmpty) ...[
+                  const LoadingSkeletonCard(height: 120),
+                  const SizedBox(height: AppConfig.space12),
+                  const LoadingSkeletonCard(height: 140),
+                ] else ...[
+                  // Hero Health Score Card
+                  _HeroScoreCard(
+                    score: score,
+                    isMock: service.isMockMode,
+                    deviceId: service.deviceId,
+                  ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.04, end: 0),
+                  const SizedBox(height: AppConfig.space16),
 
-                  // Pulse & Blood Oxygen Row
+                  // Quick Actions Row
                   Row(
                     children: [
                       Expanded(
-                        child: HealthCard(
-                          title: 'Pulse',
-                          value: '${latest.pulseRate ?? '--'}',
-                          unit: 'BPM',
-                          icon: Icons.timeline_rounded,
-                          accentColor: AppConfig.pulseColor,
-                          isDemo: latest.isDemo,
-                          subtitle: 'Peripheral pulse',
-                          footer: HealthChart(
-                            points: readings
-                                .take(8)
-                                .where((e) => e.pulseRate != null)
-                                .map((e) => HealthChartPoint(
-                                      timestamp: e.timestamp,
-                                      value: e.pulseRate!.toDouble(),
-                                    ))
-                                .toList(),
-                            color: AppConfig.pulseColor,
-                            unit: 'BPM',
-                            height: 64,
-                            showGrid: false,
-                            showLabels: false,
-                          ),
+                        child: _QuickActionChip(
+                          icon: LucideIcons.refreshCw,
+                          label: 'Sync Now',
+                          color: AppConfig.primaryTeal,
+                          onTap: service.refreshData,
                         ),
                       ),
-                      const SizedBox(width: AppConfig.itemSpacing),
+                      const SizedBox(width: AppConfig.space8),
                       Expanded(
-                        child: HealthCard(
-                          title: 'SpO2',
-                          value: latest.spo2 != null
-                              ? latest.spo2!.toStringAsFixed(1)
-                              : '--',
-                          unit: '%',
-                          icon: Icons.air_rounded,
-                          accentColor: AppConfig.oxygenColor,
-                          isDemo: latest.isDemo,
-                          subtitle: 'Blood oxygen',
-                          footer: Center(
-                            child: SizedBox(
-                              height: 64,
-                              width: 64,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  CircularProgressIndicator(
-                                    value: ((latest.spo2 ?? 0) / 100).clamp(0.0, 1.0),
-                                    strokeWidth: 6,
-                                    backgroundColor:
-                                        AppConfig.oxygenColor.withValues(alpha: 0.15),
-                                    valueColor: const AlwaysStoppedAnimation(
-                                      AppConfig.oxygenColor,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${(latest.spo2 ?? 0).toInt()}%',
-                                    style: theme.textTheme.labelMedium,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        child: _QuickActionChip(
+                          icon: LucideIcons.zap,
+                          label: 'Demo Alert',
+                          color: AppConfig.statusWarning,
+                          onTap: () => showDemoWarningSheet(context, service),
+                        ),
+                      ),
+                      const SizedBox(width: AppConfig.space8),
+                      Expanded(
+                        child: _QuickActionChip(
+                          icon: LucideIcons.shieldAlert,
+                          label: 'Alerts (${service.unacknowledgedAlertCount})',
+                          color: AppConfig.accentIndigo,
+                          onTap: widget.onOpenAlerts ??
+                              () => showDemoWarningSheet(context, service),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppConfig.itemSpacing),
+                  const SizedBox(height: AppConfig.space16),
 
-                  // Optional Blood Pressure Card (shown only when available)
-                  if (latest.hasBloodPressure) ...[
-                    HealthCard(
-                      title: 'Blood Pressure',
-                      value: '${latest.systolicBP}/${latest.diastolicBP}',
-                      unit: 'mmHg',
-                      icon: Icons.speed_rounded,
-                      accentColor: AppConfig.bpColor,
-                      isDemo: latest.isDemo,
-                      subtitle: 'Systolic ${latest.systolicBP} • Diastolic ${latest.diastolicBP}',
-                    ),
-                    const SizedBox(height: AppConfig.itemSpacing),
-                  ],
+                  // Responsive Vitals Grid
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cols = constraints.maxWidth >= 900
+                          ? 4
+                          : constraints.maxWidth >= 600
+                              ? 3
+                              : 2;
+                      final cards = [
+                        HealthCard(
+                          title: 'Heart Rate',
+                          value: '${latest?.heartRate ?? '--'}',
+                          unit: 'BPM',
+                          icon: LucideIcons.heartPulse,
+                          accentColor: AppConfig.heartColor,
+                          status: _hrStatus(latest?.heartRate),
+                          sparklineData: hrSpark,
+                          subtitle: 'Resting 60–100 BPM',
+                        ),
+                        HealthCard(
+                          title: 'Blood Oxygen',
+                          value: latest?.spo2 != null
+                              ? latest!.spo2!.toStringAsFixed(1)
+                              : '--',
+                          unit: '%',
+                          icon: LucideIcons.wind,
+                          accentColor: AppConfig.oxygenColor,
+                          status: _spo2Status(latest?.spo2),
+                          sparklineData: spo2Spark,
+                          subtitle: 'Healthy 95–100%',
+                        ),
+                        HealthCard(
+                          title: 'Blood Pressure',
+                          value: latest?.hasBloodPressure == true
+                              ? '${latest!.systolicBP}/${latest.diastolicBP}'
+                              : '--',
+                          unit: 'mmHg',
+                          icon: LucideIcons.gauge,
+                          accentColor: AppConfig.bpColor,
+                          status: _bpStatus(latest?.systolicBP),
+                          subtitle: 'Target <120/80',
+                        ),
+                        HealthCard(
+                          title: 'Temperature',
+                          value: latest?.temperature != null
+                              ? latest!.temperature!.toStringAsFixed(1)
+                              : '--',
+                          unit: '°C',
+                          icon: LucideIcons.thermometer,
+                          accentColor: AppConfig.temperatureColor,
+                          status: _tempStatus(latest?.temperature),
+                          sparklineData: tempSpark,
+                          subtitle: 'Normal 36.1–37.2 °C',
+                        ),
+                        HealthCard(
+                          title: 'Pulse Rate',
+                          value: '${latest?.pulseRate ?? '--'}',
+                          unit: 'BPM',
+                          icon: LucideIcons.activity,
+                          accentColor: AppConfig.pulseColor,
+                          status: _hrStatus(latest?.pulseRate),
+                          sparklineData: pulseSpark,
+                          subtitle: 'Peripheral pulse',
+                        ),
+                      ];
 
-                  // Optional Body Temperature Card (shown only when available)
-                  if (latest.hasTemperature)
-                    HealthCard(
-                      title: 'Body Temperature',
-                      value: latest.temperature!.toStringAsFixed(1),
-                      unit: '°C',
-                      icon: Icons.thermostat_rounded,
-                      accentColor: AppConfig.temperatureColor,
-                      isDemo: latest.isDemo,
-                      subtitle: 'Skin / core wearable sensor',
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: cards.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          crossAxisSpacing: AppConfig.space12,
+                          mainAxisSpacing: AppConfig.space12,
+                          mainAxisExtent: 154,
+                        ),
+                        itemBuilder: (_, i) => cards[i]
+                            .animate()
+                            .fadeIn(delay: (i * 40).ms, duration: 220.ms),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: AppConfig.space16),
+
+                  // Main Live Chart Card
+                  Container(
+                    padding: const EdgeInsets.all(AppConfig.cardPadding),
+                    decoration: BoxDecoration(
+                      color: theme.cardColor,
+                      borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+                      border: Border.all(color: theme.dividerColor),
                     ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'Heart Rate Trend',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const Spacer(),
+                            SegmentedButton<_DashboardRange>(
+                              showSelectedIcon: false,
+                              style: const ButtonStyle(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              segments: const [
+                                ButtonSegment(
+                                    value: _DashboardRange.live, label: Text('Live')),
+                                ButtonSegment(
+                                    value: _DashboardRange.h24, label: Text('24h')),
+                                ButtonSegment(
+                                    value: _DashboardRange.d7, label: Text('7d')),
+                                ButtonSegment(
+                                    value: _DashboardRange.d30, label: Text('30d')),
+                              ],
+                              selected: {_range},
+                              onSelectionChanged: (s) =>
+                                  setState(() => _range = s.first),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppConfig.space12),
+                        SizedBox(
+                          height: 200,
+                          child: HealthChart(
+                            points: _chartReadings(readings)
+                                .where((r) => r.heartRate != null)
+                                .map((r) => HealthChartPoint(
+                                      timestamp: r.timestamp,
+                                      value: r.heartRate!.toDouble(),
+                                    ))
+                                .toList()
+                                .reversed
+                                .toList(),
+                            color: AppConfig.primaryTeal,
+                            unit: 'BPM',
+                            height: 200,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppConfig.space16),
+
+                  // Plain-Language Insights Card
+                  _InsightsCard(score: score, latest: latest),
                 ],
               ]),
             ),
@@ -243,58 +406,58 @@ class DashboardScreen extends StatelessWidget {
       ),
     );
   }
-
-  String _syncStatusText() {
-    if (service.lastSyncTime == null) return 'Not synced yet';
-    return 'Last sync ${DateFormat('HH:mm:ss').format(service.lastSyncTime!)}';
-  }
-
-  String _trendLabel(List<double?> values) {
-    final valid = values.whereType<double>().toList();
-    if (valid.length < 2) return 'Stable';
-    final diff = valid.first - valid[1];
-    if (diff > 2) return '+${diff.toInt()} bpm';
-    if (diff < -2) return '${diff.toInt()} bpm';
-    return 'Stable';
-  }
 }
 
-class _ConnectionBadge extends StatelessWidget {
-  final bool isConnected;
+class _HeroScoreCard extends StatelessWidget {
+  final int score;
   final bool isMock;
+  final String deviceId;
 
-  const _ConnectionBadge({required this.isConnected, required this.isMock});
+  const _HeroScoreCard({
+    required this.score,
+    required this.isMock,
+    required this.deviceId,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final color = isMock
-        ? AppConfig.warningColor
-        : (isConnected ? AppConfig.oxygenColor : AppConfig.heartColor);
-    final label = isMock ? 'DEMO' : (isConnected ? 'LIVE' : 'OFFLINE');
-
+    final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        gradient: LinearGradient(
+          colors: [
+            AppConfig.primaryTeal.withValues(alpha: 0.16),
+            AppConfig.accentIndigo.withValues(alpha: 0.10),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: AppConfig.primaryTeal.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+          HealthScoreRing(score: score),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  score >= 85 ? 'Vitals Looking Great' : 'Attention Recommended',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Device: $deviceId • ${isMock ? 'Demo Mode' : 'Live Sync'}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
             ),
           ),
         ],
@@ -303,29 +466,47 @@ class _ConnectionBadge extends StatelessWidget {
   }
 }
 
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
+class _QuickActionChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
 
-  const _ErrorBanner({required this.message, required this.onRetry});
+  const _QuickActionChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: AppConfig.heartColor.withValues(alpha: 0.12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: theme.dividerColor),
+        ),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline_rounded, color: AppConfig.heartColor),
-            const SizedBox(width: 12),
-            Expanded(
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Flexible(
               child: Text(
-                message,
-                style: const TextStyle(color: AppConfig.heartColor, fontSize: 13),
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.textTheme.bodyLarge?.color,
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
       ),
@@ -333,30 +514,56 @@ class _ErrorBanner extends StatelessWidget {
   }
 }
 
-class _EmptyDashboard extends StatelessWidget {
-  final VoidCallback onRefresh;
+class _InsightsCard extends StatelessWidget {
+  final int score;
+  final HealthData? latest;
 
-  const _EmptyDashboard({required this.onRefresh});
+  const _InsightsCard({required this.score, required this.latest});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 64),
-      child: Column(
+    final theme = Theme.of(context);
+    final tip = score >= 85
+        ? 'Your resting heart rate and oxygen saturation are within healthy ranges. Keep up your hydration and light activity.'
+        : 'One or more vitals are outside the optimal range. Rest for 5 minutes and re-measure to confirm.';
+
+    return Container(
+      padding: const EdgeInsets.all(AppConfig.cardPadding),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.watch_off_rounded, size: 52, color: AppConfig.darkSecondaryText),
-          const SizedBox(height: 12),
-          Text('No health readings yet', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          Text(
-            'Pull down or tap refresh to sync with your wearable.',
-            style: Theme.of(context).textTheme.bodyMedium,
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppConfig.accentIndigo.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              LucideIcons.sparkles,
+              color: AppConfig.accentIndigo,
+              size: 20,
+            ),
           ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: onRefresh,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Sync Now'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Daily Health Insight',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(tip, style: theme.textTheme.bodyMedium),
+              ],
+            ),
           ),
         ],
       ),

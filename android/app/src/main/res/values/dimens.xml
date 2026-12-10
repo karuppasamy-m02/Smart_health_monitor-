@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 4dp-based Spacing System (Version 4.0) -->
     <dimen name="space_4">4dp</dimen>
     <dimen name="space_8">8dp</dimen>
     <dimen name="space_12">12dp</dimen>
@@ -7,16 +8,29 @@
     <dimen name="space_20">20dp</dimen>
     <dimen name="space_24">24dp</dimen>
     <dimen name="space_32">32dp</dimen>
-    <dimen name="radius_control">8dp</dimen>
-    <dimen name="radius_button">12dp</dimen>
-    <dimen name="radius_card">16dp</dimen>
-    <dimen name="radius_featured">20dp</dimen>
-    <dimen name="radius_panel">24dp</dimen>
-    <dimen name="radius_pill">100dp</dimen>
-    <dimen name="control_height">48dp</dimen>
+
+    <!-- Standard Layout & Card Geometry -->
+    <dimen name="screen_padding_horizontal">20dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="section_spacing">24dp</dimen>
+    <dimen name="card_spacing">12dp</dimen>
+    <dimen name="card_corner_radius">16dp</dimen>
+    <dimen name="chip_corner_radius">12dp</dimen>
+    <dimen name="card_elevation">1dp</dimen>
+
+    <!-- Typography Scale -->
+    <dimen name="text_screen_title">25sp</dimen>
+    <dimen name="text_section_heading">19sp</dimen>
+    <dimen name="text_card_heading">15sp</dimen>
+    <dimen name="text_health_value">30sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_secondary_label">12sp</dimen>
+    <dimen name="text_metadata">11sp</dimen>
+
+    <!-- Legacy Aliases mapped to V4 tokens -->
+    <dimen name="radius_pill">999dp</dimen>
+    <dimen name="icon_large">48dp</dimen>
     <dimen name="border_width">1dp</dimen>
-    <dimen name="elevation_card">1dp</dimen>
-    <dimen name="icon_small">16dp</dimen>
-    <dimen name="icon_medium">24dp</dimen>
-    <dimen name="icon_large">40dp</dimen>
+    <dimen name="radius_card">@dimen/card_corner_radius</dimen>
+    <dimen name="elevation_card">@dimen/card_elevation</dimen>
 </resources>

@@ -178,6 +178,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: AppConfig.itemSpacing),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppConfig.cardPadding),
+              child: Text(
+                AppConfig.medicalDisclaimer,
+                style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+              ),
+            ),
+          ),
         ],
       ),
     );

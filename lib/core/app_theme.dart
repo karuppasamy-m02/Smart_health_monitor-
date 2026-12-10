@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_config.dart';
 
-/// Centralized Material 3 themes for Light and Dark modes.
+/// Centralized Material 3 themes for Light and Dark modes using Inter typography.
 class AppTheme {
   AppTheme._();
 
@@ -35,13 +35,14 @@ class AppTheme {
     required Color secondaryText,
     required Color border,
   }) {
+    final isDark = brightness == Brightness.dark;
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: primary,
-      onPrimary: brightness == Brightness.dark ? AppConfig.darkBackground : Colors.white,
-      secondary: AppConfig.oxygenColor,
-      onSecondary: AppConfig.darkBackground,
-      error: AppConfig.heartColor,
+      onPrimary: Colors.white,
+      secondary: AppConfig.accentIndigo,
+      onSecondary: Colors.white,
+      error: AppConfig.statusCritical,
       onError: Colors.white,
       surface: surface,
       onSurface: text,
@@ -60,68 +61,78 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(
+        titleTextStyle: GoogleFonts.inter(
           color: text,
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
+          letterSpacing: -0.4,
         ),
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: AppConfig.cardElevation,
+        elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConfig.borderRadius),
           side: BorderSide(color: border, width: 1),
         ),
       ),
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(TextTheme(
-        headlineLarge: TextStyle(
-          color: text,
-          fontSize: 32,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.8,
+      textTheme: GoogleFonts.interTextTheme(
+        TextTheme(
+          displaySmall: TextStyle(
+            color: text,
+            fontSize: 40,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1.2,
+          ),
+          headlineLarge: TextStyle(
+            color: text,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.7,
+          ),
+          headlineMedium: TextStyle(
+            color: text,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+          ),
+          titleMedium: TextStyle(
+            color: text,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyLarge: TextStyle(
+            color: text,
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+          ),
+          bodyMedium: TextStyle(
+            color: secondaryText,
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+          ),
+          labelMedium: TextStyle(
+            color: secondaryText,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+          ),
         ),
-        headlineMedium: TextStyle(
-          color: text,
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.4,
-        ),
-        titleMedium: TextStyle(
-          color: text,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
-        bodyLarge: TextStyle(
-          color: text,
-          fontSize: 15,
-          fontWeight: FontWeight.w400,
-        ),
-        bodyMedium: TextStyle(
-          color: secondaryText,
-          fontSize: 13,
-          fontWeight: FontWeight.w400,
-        ),
-        labelMedium: TextStyle(
-          color: secondaryText,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
-        ),
-      )),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor:
-              brightness == Brightness.dark ? AppConfig.darkBackground : Colors.white,
+          foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConfig.smallBorderRadius),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          textStyle: GoogleFonts.inter(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -155,22 +166,22 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: primary.withValues(alpha: 0.16),
+        indicatorColor: primary.withValues(alpha: isDark ? 0.18 : 0.12),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: primary, size: 24);
+            return IconThemeData(color: primary, size: 22);
           }
           return IconThemeData(color: secondaryText, size: 22);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TextStyle(
+            return GoogleFonts.inter(
               color: primary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             );
           }
-          return TextStyle(
+          return GoogleFonts.inter(
             color: secondaryText,
             fontSize: 12,
             fontWeight: FontWeight.w500,
